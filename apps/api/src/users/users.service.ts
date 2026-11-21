@@ -84,6 +84,17 @@ export class UsersService {
   }
 
   async delete(id: string) {
-    await this.prismaService.user.delete({ where: { id } });
+    const prisma = this.prismaService;
+    const portfolioId = { in: (await prisma.portfolio.findMany({ where: { userId: id }, select: { id: true } })).map((p) => p.id) };
+    await prisma.$transaction([
+      prisma.stockTransaction.deleteMany({ where: { portfolioId } }),
+      prisma.cryptoTransaction.deleteMany({ where: { portfolioId } }),
+      prisma.stockPosition.deleteMany({ where: { portfolioId } }),
+      prisma.cryptoPosition.deleteMany({ where: { portfolioId } }),
+      prisma.portfolio.deleteMany({ where: { userId: id } }),
+      prisma.userSettings.deleteMany({ where: { userId: id } }),
+      prisma.investStrategy.deleteMany({ where: { userId: id } }),
+      prisma.user.delete({ where: { id } }),
+    ]);
   }
 }

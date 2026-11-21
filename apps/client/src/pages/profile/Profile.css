@@ -156,6 +156,10 @@
   text-align: right;
 }
 
+.settings-danger-btn {
+  color: var(--text-danger);
+}
+
 .settings-logout {
   display: none;
 }

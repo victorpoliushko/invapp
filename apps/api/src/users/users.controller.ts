@@ -44,13 +44,11 @@ export class UsersController {
     return this.usersService.update(id, updateUserDto);
   }
 
-  @Roles(Role.ADMIN, Role.EDITOR)
-  @UsePipes(new ValidationPipe)
-  // @UseGuards(RolesGuard)
-  // @UseGuards(AuthGuard('jwt'))
   @Delete(':id')
-  deleteUser(@Param('id') id: string) {
-    this.usersService.delete(id);
+  @UseGuards(AuthGuard('jwt'))
+  deleteUser(@Param('id') id: string, @GetUser() user: User) {
+    assertSelfOrAdmin(id, user);
+    return this.usersService.delete(id);
   }
 
 }

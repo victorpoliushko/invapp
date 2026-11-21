@@ -45,7 +45,7 @@ describe('UsersController', () => {
 
   describe('deleteUser', () => {
     it('delegates to the service with the user id', () => {
-      controller.deleteUser('u1');
+      controller.deleteUser('u1', { id: 'u1', role: 'USER' } as any);
 
       expect(service.delete).toHaveBeenCalledWith('u1');
     });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../AuthContext";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
 import "./Profile.css";
@@ -10,6 +11,7 @@ import infoIcon from "../../assets/icons/info.svg";
 import { ChangePassphraseModal } from "./ChangePassphraseModal";
 import { SwitchModeModal } from "./SwitchModeModal";
 import { useVault } from "../../context/VaultContext";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 
 interface UserProfile {
   id: string;
@@ -34,6 +36,8 @@ export default function Profile() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [changingPassphrase, setChangingPassphrase] = useState(false);
   const [switchingMode, setSwitchingMode] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const navigate = useNavigate();
   const { mode } = useVault();
 
   useEffect(() => {
@@ -51,6 +55,13 @@ export default function Profile() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [userId]);
+
+  const deleteAccount = async () => {
+    const res = await fetchWithRedirect(`${API_BASE_URL}/users/${userId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to delete account");
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const handleSave = async () => {
     if (!userId) return;
@@ -180,6 +191,10 @@ export default function Profile() {
               <button className="settings-edit-btn" onClick={() => setChangingPassphrase(true)}>Change</button>
             </div>
           )}
+          <div className="settings-row">
+            <span>Delete account</span>
+            <button className="settings-edit-btn settings-danger-btn" onClick={() => setDeletingAccount(true)}>Delete</button>
+          </div>
         </div>
       </div>
 
@@ -187,6 +202,15 @@ export default function Profile() {
 
       {changingPassphrase && <ChangePassphraseModal onClose={() => setChangingPassphrase(false)} />}
       {switchingMode && <SwitchModeModal onClose={() => setSwitchingMode(false)} />}
+      {deletingAccount && (
+        <ConfirmDialog
+          title="Delete account?"
+          message="Your account, portfolios and all assets will be permanently deleted. This can't be undone."
+          confirmLabel="Delete account"
+          onConfirm={deleteAccount}
+          onCancel={() => setDeletingAccount(false)}
+        />
+      )}
     </section>
   );
 }

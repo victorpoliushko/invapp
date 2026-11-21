@@ -18,6 +18,14 @@ describe('UsersService', () => {
         update: jest.fn(),
         delete: jest.fn(),
       },
+      portfolio: { findMany: jest.fn().mockResolvedValue([{ id: 'p1' }]), deleteMany: jest.fn() },
+      stockTransaction: { deleteMany: jest.fn() },
+      cryptoTransaction: { deleteMany: jest.fn() },
+      stockPosition: { deleteMany: jest.fn() },
+      cryptoPosition: { deleteMany: jest.fn() },
+      userSettings: { deleteMany: jest.fn() },
+      investStrategy: { deleteMany: jest.fn() },
+      $transaction: jest.fn(),
     };
 
     service = new UsersService(prisma);
@@ -178,12 +186,13 @@ describe('UsersService', () => {
   });
 
   describe('delete', () => {
-    it('deletes the user by id', async () => {
-      prisma.user.delete.mockResolvedValue({ id: 'u1' });
-
+    it('deletes the user and their portfolio data in one transaction', async () => {
       await service.delete('u1');
 
+      expect(prisma.stockTransaction.deleteMany).toHaveBeenCalledWith({ where: { portfolioId: { in: ['p1'] } } });
+      expect(prisma.portfolio.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 'u1' } });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     });
   });
 });
