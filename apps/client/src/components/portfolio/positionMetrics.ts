@@ -1,5 +1,10 @@
 import { PositionDto } from "../../types/portfolio";
 
+export function knownPrice(position: PositionDto, livePrices: Record<string, number>): number | undefined {
+  const price = livePrices[position.assetId] ?? position.asset.currentPrice;
+  return price != null && price > 0 ? price : undefined;
+}
+
 export function totalPosition(position: PositionDto): number {
   return position.transactions
     .filter((t) => t.type === "BUY")

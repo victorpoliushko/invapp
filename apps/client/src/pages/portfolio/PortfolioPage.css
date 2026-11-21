@@ -376,6 +376,11 @@ table th {
   gap: 12px;
 }
 
+.position-card-header-actions {
+  display: flex;
+  gap: 4px;
+}
+
 .position-card-ticker {
   margin: 0;
   color: var(--text-body);

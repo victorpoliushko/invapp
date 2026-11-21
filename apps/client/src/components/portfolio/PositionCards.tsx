@@ -5,7 +5,7 @@ import { MaskIcon } from "../MaskIcon";
 import searchIcon from "../../assets/icons/search.svg";
 import eyeIcon from "../../assets/icons/eye.svg";
 import { gainColor, signedPct } from "../../utils/money";
-import { lastTradeDate, pctChange, totalPosition, totalReturn } from "./positionMetrics";
+import { knownPrice, lastTradeDate, pctChange, totalPosition, totalReturn } from "./positionMetrics";
 import { PositionDetailsModal } from "./PositionDetailsModal";
 import { TradeModal } from "./TradeModal";
 import { useDisplayMoney } from "./DisplayCurrency";
@@ -59,7 +59,7 @@ export function PositionCards({
         <PositionCard
           key={p.assetId}
           position={p}
-          currentPrice={currentPrices[p.assetId]}
+          currentPrice={knownPrice(p, currentPrices)}
           assetType={assetType}
           onDetails={() => setDetailsId(p.assetId)}
           onTrade={(type) => setTrade({ assetId: p.assetId, type })}

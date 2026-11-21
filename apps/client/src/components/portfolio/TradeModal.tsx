@@ -6,6 +6,7 @@ import { formatQuantity } from "../../utils/formatQuantity";
 import { useAddPositionTransaction, useSellAllPosition } from "./useAddPositionTransaction";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { DatePicker } from "../DatePicker";
+import { knownPrice } from "./positionMetrics";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -24,7 +25,7 @@ export function TradeModal({
   const sellAll = useSellAllPosition();
   const addTransaction = useAddPositionTransaction();
   const ticker = position.asset.ticker;
-  const currentPrice = currentPrices[position.assetId];
+  const currentPrice = knownPrice(position, currentPrices);
 
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState(currentPrice != null ? String(+currentPrice.toFixed(2)) : "");

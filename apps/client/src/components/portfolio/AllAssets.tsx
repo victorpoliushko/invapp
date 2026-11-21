@@ -13,6 +13,8 @@ import { CashPositions } from "../cash/CashPositions";
 import { DigitalCashCard } from "../cash/DigitalCashCard";
 import { PositionCards } from "./PositionCards";
 import { useDisplayMoney } from "./DisplayCurrency";
+import { knownPrice } from "./positionMetrics";
+import { unitPrice } from "../../finance/valuation";
 
 type Holding = { key: string; amount: number; currency: string; card: ReactNode };
 
@@ -26,8 +28,7 @@ export function AllAssets({ portfolio }: { portfolio: PortfolioDto }) {
   const cash = useCash();
 
   const positionValue = (p: PositionDto) => {
-    const live = currentPrices[p.assetId];
-    return (live && live > 0 ? live : p.price ?? 0) * p.quantity;
+    return unitPrice(knownPrice(p, currentPrices), p.price) * p.quantity;
   };
 
   const holdings: Holding[] = [

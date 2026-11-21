@@ -164,6 +164,13 @@ export function Prediction() {
       ? `Runs out in ${thisYear + Math.ceil(projection.runsOutAtYear)}`
       : "";
 
+  const oneTimeYearShown = Math.min(inputs.oneTimeYear, thisYear + inputs.years);
+  const withdrawReasons = [
+    inputs.withdrawal > 0 && `you kept withdrawing ${formatCurrency(inputs.withdrawal, defaultCurrency)} monthly`,
+    inputs.oneTimeAmount > 0 && `you withdrew ${formatCurrency(inputs.oneTimeAmount, defaultCurrency)} in ${oneTimeYearShown}`,
+  ].filter(Boolean);
+  const withdrawReason = withdrawReasons.length ? `Because ${withdrawReasons.join(" and ")}` : "";
+
   return (
     <section className="section-container">
       <div className="prediction">
@@ -188,7 +195,7 @@ export function Prediction() {
               checked={inputs.rateSource === "market"}
               onChange={() => update({ rateSource: "market" })}
             />
-            Realistic return ~{Math.round(MARKET_RATE * 100)}% a year, based on the S&amp;P 500 long-term average
+            Average return ~{Math.round(MARKET_RATE * 100)}% a year, based on the S&amp;P 500 long-term average
           </label>
         </div>
 
@@ -199,6 +206,9 @@ export function Prediction() {
               <span className="prediction-legend-label">{s.label}</span>
               <span className="prediction-legend-value">{money(projection[s.key][inputs.years])}</span>
               <span className="prediction-legend-note">{note(s.key)}</span>
+              {s.key === "withdraw" && withdrawReason && (
+                <span className="prediction-legend-reason">{withdrawReason}</span>
+              )}
             </div>
           ))}
         </div>
@@ -305,7 +315,7 @@ export function Prediction() {
               <span className="field-label">In year</span>
               <select
                 className="input"
-                value={Math.min(inputs.oneTimeYear, thisYear + inputs.years)}
+                value={oneTimeYearShown}
                 onChange={(e) => update({ oneTimeYear: Number(e.target.value) })}
               >
                 {Array.from({ length: inputs.years + 1 }, (_, k) => thisYear + k).map((year) => (

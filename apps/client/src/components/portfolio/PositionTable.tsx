@@ -5,7 +5,7 @@ import "../../pages/portfolio/PortfolioPage.css";
 import { PortfolioDto } from "../../types/portfolio";
 import { AddPosition } from "./AddPosition";
 import { usePortfolio } from "../../context/PortfolioContext";
-import { pctChange, totalPosition, totalReturn } from "./positionMetrics";
+import { knownPrice, pctChange, totalPosition, totalReturn } from "./positionMetrics";
 
 type SortCol = "pctChange" | "totalPosition" | "totalReturn";
 type SortDir = "asc" | "desc";
@@ -32,8 +32,8 @@ export const PositionTable = ({
   };
 
   const sortValue = (pa: Position) => {
-    if (sortCol === "pctChange") return orLowest(pctChange(pa, currentPrices[pa.assetId]));
-    if (sortCol === "totalReturn") return orLowest(totalReturn(pa, currentPrices[pa.assetId]));
+    if (sortCol === "pctChange") return orLowest(pctChange(pa, knownPrice(pa, currentPrices)));
+    if (sortCol === "totalReturn") return orLowest(totalReturn(pa, knownPrice(pa, currentPrices)));
     return totalPosition(pa);
   };
 
@@ -82,7 +82,8 @@ export const PositionTable = ({
               onExpand={() =>
                 setExpandedIds((prev) => {
                   const next = new Set(prev);
-                  next.has(position.assetId) ? next.delete(position.assetId) : next.add(position.assetId);
+                  if (next.has(position.assetId)) next.delete(position.assetId);
+                  else next.add(position.assetId);
                   return next;
                 })
               }

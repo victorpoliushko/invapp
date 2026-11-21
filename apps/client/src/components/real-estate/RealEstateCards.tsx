@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MaskIcon } from "../MaskIcon";
 import searchIcon from "../../assets/icons/search.svg";
 import eyeIcon from "../../assets/icons/eye.svg";
+import editIcon from "../../assets/icons/edit.svg";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useDisplayMoney } from "../portfolio/DisplayCurrency";
 import { signedPct } from "../../utils/money";
@@ -10,10 +11,11 @@ import { activeLease, calcRealEstateStats } from "./realEstateMetrics";
 import { useRealEstateActions } from "./useRealEstate";
 import { RealEstateDetailsModal } from "./RealEstateDetailsModal";
 import { LendModal } from "./LendModal";
+import { EditPricesModal } from "./EditPricesModal";
 
 const SHORT_DATE: Intl.DateTimeFormatOptions = { month: "numeric", day: "numeric", year: "2-digit" };
 
-type Action = { id: string; kind: "details" | "lend" | "terminate" | "sell" };
+type Action = { id: string; kind: "details" | "edit" | "lend" | "editLease" | "terminate" | "sell"; leaseId?: string };
 
 export function RealEstateCards({ properties, embedded = false }: { properties: RealEstate[]; embedded?: boolean }) {
   const { sellProperty, terminate } = useRealEstateActions();
@@ -27,6 +29,7 @@ export function RealEstateCards({ properties, embedded = false }: { properties: 
   const target = action ? properties.find((p) => p.id === action.id) : undefined;
   const close = () => setAction(null);
   const lease = target ? activeLease(target) : undefined;
+  const editedLease = target?.transactions.find((t) => t.id === action?.leaseId);
 
   return (
     <div className="position-cards">
@@ -52,8 +55,18 @@ export function RealEstateCards({ properties, embedded = false }: { properties: 
         <p className="position-cards-empty">{q ? "No matches" : "No real estate yet — add some with New Asset."}</p>
       )}
 
-      {target && action?.kind === "details" && <RealEstateDetailsModal property={target} onClose={close} />}
+      {target && action?.kind === "details" && (
+        <RealEstateDetailsModal
+          property={target}
+          onClose={close}
+          onEditLease={(l) => setAction({ id: target.id, kind: "editLease", leaseId: l.id })}
+        />
+      )}
+      {target && action?.kind === "edit" && <EditPricesModal property={target} onClose={close} />}
       {target && action?.kind === "lend" && <LendModal property={target} onClose={close} />}
+      {target && action?.kind === "editLease" && editedLease && (
+        <LendModal property={target} lease={editedLease} onClose={close} />
+      )}
       {target && action?.kind === "terminate" && lease && (
         <ConfirmDialog
           title="Confirm termination"
@@ -100,9 +113,14 @@ function RealEstateCard({
           <h3 className="position-card-ticker">{property.name}</h3>
           <p className="position-card-subtitle">{TYPE_LABELS[property.type] ?? property.type}</p>
         </div>
-        <button className="icon-button" aria-label={`${property.name} details`} onClick={() => onAction("details")}>
-          <MaskIcon src={eyeIcon} size={20} />
-        </button>
+        <div className="position-card-header-actions">
+          <button className="icon-button" aria-label={`Edit ${property.name}`} onClick={() => onAction("edit")}>
+            <MaskIcon src={editIcon} size={20} />
+          </button>
+          <button className="icon-button" aria-label={`${property.name} details`} onClick={() => onAction("details")}>
+            <MaskIcon src={eyeIcon} size={20} />
+          </button>
+        </div>
       </div>
 
       <dl className="position-card-metrics bond-card-metrics">

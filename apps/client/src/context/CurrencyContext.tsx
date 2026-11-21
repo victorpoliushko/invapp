@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "../AuthContext";
 import { API_BASE_URL } from "../config";
+import { secureFetch } from "../api/secureFetch";
 
 export const CURRENCIES = ["USD", "EUR", "UAH"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -17,10 +18,6 @@ type CurrencyContextType = {
 };
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
-
-function authHeaders(): HeadersInit {
-  return { Authorization: `Bearer ${localStorage.getItem("accessToken")}` };
-}
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
@@ -41,7 +38,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId) return;
-    fetch(`${API_BASE_URL}/users/${userId}`, { headers: authHeaders() })
+    secureFetch(`${API_BASE_URL}/users/${userId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((user) => {
         if (user?.defaultCurrency) setDefault(user.defaultCurrency);
@@ -54,9 +51,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       if (!userId) return;
       const previous = defaultCurrency;
       setDefault(currency);
-      const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
+      const res = await secureFetch(`${API_BASE_URL}/users/${userId}`, {
         method: "PATCH",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ defaultCurrency: currency }),
       });
       if (!res.ok) {

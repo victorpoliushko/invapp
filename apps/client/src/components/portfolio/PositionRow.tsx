@@ -4,6 +4,7 @@ import "../../pages/portfolio/PortfolioPage.css";
 import { PositionDto } from "../../types/portfolio";
 import { formatQuantity } from "../../utils/formatQuantity";
 import { useDisplayMoney } from "./DisplayCurrency";
+import { knownPrice, pctChange as pctChangeOf, totalPosition as totalPositionOf, totalReturn as totalReturnOf } from "./positionMetrics";
 
 export const PositionRow = ({
   position,
@@ -13,25 +14,16 @@ export const PositionRow = ({
 }: {
   position: PositionDto;
   assetType: "stock" | "crypto";
-  onExpand: any;
+  onExpand: () => void;
   isExpanded: boolean;
 }) => {
   const { money, signedMoney } = useDisplayMoney();
   const { deleteAsset, loadingPrices, currentPrices } = usePortfolio();
 
-  const currentPrice = currentPrices[position.assetId];
-  const avgPrice = position.price;
-  const pctChange =
-    currentPrice != null && avgPrice != null && avgPrice !== 0
-      ? ((currentPrice - avgPrice) / avgPrice) * 100
-      : null;
-  const totalReturn =
-    currentPrice != null && avgPrice != null
-      ? (currentPrice - avgPrice) * position.quantity
-      : null;
-  const totalPosition = position.transactions
-    .filter((t) => t.type === "BUY")
-    .reduce((sum, t) => sum + t.quantityChange * t.pricePerUnit, 0);
+  const currentPrice = knownPrice(position, currentPrices);
+  const pctChange = pctChangeOf(position, currentPrice);
+  const totalReturn = totalReturnOf(position, currentPrice);
+  const totalPosition = totalPositionOf(position);
 
   return (
     <tr>

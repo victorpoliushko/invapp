@@ -6,6 +6,7 @@ import xIcon from "../../assets/icons/x.svg";
 import { formatQuantity } from "../../utils/formatQuantity";
 import { TRANSACTION_COLORS } from "./transactionColors";
 import { useDisplayMoney } from "./DisplayCurrency";
+import { knownPrice } from "./positionMetrics";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useState } from "react";
 
@@ -23,7 +24,7 @@ export function PositionDetailsModal({
   const { money } = useDisplayMoney();
   const { currentPrices, deleteAsset } = usePortfolio();
   const ticker = position.asset.ticker;
-  const currentPrice = currentPrices[position.assetId];
+  const currentPrice = knownPrice(position, currentPrices);
   const transactions = position.transactions
     .slice()
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

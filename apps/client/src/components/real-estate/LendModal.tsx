@@ -1,16 +1,26 @@
 import { useState } from "react";
 import { Modal } from "../Modal";
-import { RealEstate } from "./types";
+import { RealEstate, RealEstateTransaction } from "./types";
 import { useRealEstateActions } from "./useRealEstate";
 import { DateRangePicker } from "../DateRangePicker";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function LendModal({ property, onClose }: { property: RealEstate; onClose: () => void }) {
-  const { lend } = useRealEstateActions();
-  const [monthlyRent, setMonthlyRent] = useState("");
-  const [startDate, setStartDate] = useState(today());
-  const [endDate, setEndDate] = useState("");
+const day = (iso: string) => iso.slice(0, 10);
+
+export function LendModal({
+  property,
+  lease,
+  onClose,
+}: {
+  property: RealEstate;
+  lease?: RealEstateTransaction;
+  onClose: () => void;
+}) {
+  const { lend, updateLease } = useRealEstateActions();
+  const [monthlyRent, setMonthlyRent] = useState(lease ? String(lease.monthlyRent) : "");
+  const [startDate, setStartDate] = useState(lease ? day(lease.startDate) : today());
+  const [endDate, setEndDate] = useState(lease ? day(lease.endDate) : "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +33,8 @@ export function LendModal({ property, onClose }: { property: RealEstate; onClose
     setSubmitting(true);
     setError(null);
     try {
-      await lend(property.id, { monthlyRent: parseFloat(monthlyRent), startDate, endDate });
+      const input = { monthlyRent: parseFloat(monthlyRent), startDate, endDate };
+      await (lease ? updateLease(lease.id, input) : lend(property.id, input));
       onClose();
     } catch {
       setError("Couldn't save. Please try again.");
@@ -34,7 +45,7 @@ export function LendModal({ property, onClose }: { property: RealEstate; onClose
   return (
     <Modal labelledBy="lend-title" onClose={onClose}>
       <form className="modal-body" onSubmit={handleSubmit}>
-        <h2 id="lend-title" className="modal-title">Lend {property.name}</h2>
+        <h2 id="lend-title" className="modal-title">{lease ? "Edit lending" : "Lend"} {property.name}</h2>
 
         <div className="modal-fields">
           <label className="field">

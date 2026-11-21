@@ -64,6 +64,17 @@ export function useRealEstateActions() {
         totalArea: input.totalArea ?? undefined,
         rooms: input.rooms ?? undefined,
       }),
+    updatePrices: (id: string, input: { purchasePrice: number; currentValue: number | null }) =>
+      send(`/real-estate/${id}`, "PATCH", {
+        purchasePrice: input.purchasePrice,
+        ...(input.currentValue != null && { currentValue: input.currentValue }),
+      }),
+    updateLease: (leaseId: string, input: LeaseInput) =>
+      send(`/real-estate/transaction/${leaseId}`, "PATCH", {
+        monthlyRent: input.monthlyRent,
+        startDate: iso(input.startDate),
+        endDate: iso(input.endDate),
+      }),
     deleteProperty: (id: string) => send(`/real-estate/${id}`, "DELETE"),
     sellProperty: (id: string) => {
       const property = portfolio?.realEstateAssets.find((r) => r.id === id);
