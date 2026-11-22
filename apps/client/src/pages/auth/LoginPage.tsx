@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./LoginPage.css";
 import "../../App.css";
 import { useAuth } from "../../AuthContext";
@@ -11,7 +11,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const passwordReset = (useLocation().state as { passwordReset?: boolean } | null)?.passwordReset;
+  const [successMessage, setSuccessMessage] = useState<string | null>(
+    passwordReset ? "Password updated. Log in with your new password." : null,
+  );
 
   const { login } = useAuth();
 
@@ -91,6 +94,9 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+        <p className="auth-switch">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
         <p className="auth-switch">
           Don't have an account? <Link to="/register">Create one</Link>
         </p>

@@ -8,6 +8,7 @@ import { ConfigModule } from '@nestjs/config';
 import { HttpModule } from '@nestjs/axios';
 import { AssetsController } from './assets/assets.controller';
 import { AuthService } from './auth/auth.service';
+import { MailService } from './mail/mail.service';
 import { AuthModule } from './auth/auth.module';
 import { JwtService } from '@nestjs/jwt';
 import configuration from './config/configuration';
@@ -46,7 +47,7 @@ import { VaultModule } from './vault/vault.module';
     UploadModule
   ],
   controllers: [AppController, AssetsController],
-  providers: [AppService, AssetsService, AuthService, JwtService, UsersService, PrismaService, {
+  providers: [AppService, AssetsService, AuthService, MailService, JwtService, UsersService, PrismaService, {
     provide: APP_INTERCEPTOR,
     useClass: LoggingInterceptor
   }],

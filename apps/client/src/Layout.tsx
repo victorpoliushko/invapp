@@ -7,7 +7,7 @@ import { useVault } from "./context/VaultContext";
 import { VaultScreen } from "./pages/vault/VaultScreen";
 import "./App.css";
 
-const PUBLIC_PATHS = ["/", "/login", "/register", "/auth-redirect"];
+const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/auth-redirect"];
 
 export function Layout() {
   const { userId } = useAuth();

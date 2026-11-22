@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, Inject, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { RegisterDto } from './dto/Register.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -11,6 +11,11 @@ import { jwtConstants } from './constants';
 import * as argon2 from 'argon2';
 import { CurrentUser } from './types/current-user';
 import { CreateUserDto } from 'src/users/dto/CreateUser.dto';
+import { createHash, randomBytes } from 'crypto';
+import { MailService } from '../mail/mail.service';
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export type AuthInput = {
   email: string;
@@ -36,8 +41,28 @@ export class AuthService {
     private userService: UsersService,
     private jwtService: JwtService,
 
-    @Inject(refreshJwtConfig.KEY) private refreshTokenConfig: ConfigType<typeof refreshJwtConfig>
+    @Inject(refreshJwtConfig.KEY) private refreshTokenConfig: ConfigType<typeof refreshJwtConfig>,
+    private mailService: MailService,
   ) {}
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const user = await this.userService.getUserByEmail(email.trim().toLowerCase());
+    if (!user) return;
+
+    const token = randomBytes(32).toString('base64url');
+    await this.userService.setPasswordResetToken(user.id, hashToken(token), new Date(Date.now() + RESET_TOKEN_TTL_MS));
+
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    await this.mailService.sendPasswordReset(user.email, `${frontendUrl}/reset-password?token=${token}`);
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    const user = await this.userService.findByPasswordResetToken(hashToken(token));
+    if (!user || !user.passwordResetExpiresAt || user.passwordResetExpiresAt < new Date()) {
+      throw new BadRequestException('This reset link is invalid or has expired');
+    }
+    await this.userService.resetPassword(user.id, password);
+  }
 
   async validateUser(input: AuthInput): Promise<SignInData | null> {
     const user = await this.userService.getUserByEmail(input.email);

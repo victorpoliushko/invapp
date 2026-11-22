@@ -17,6 +17,7 @@ import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
 import { RolesGuard } from './guards/roles/roles.guard';
 import googleOauthConfig from './config/google-oauth.config';
 import { GoogleStrategy } from './strategies/google.strategy';
+import { MailService } from '../mail/mail.service';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { GoogleStrategy } from './strategies/google.strategy';
     PrismaService,
     RefreshStrategy,
     GoogleStrategy,
+    MailService,
     {
       provide: APP_GUARD,
       useClass: PassportJwtAuthGuard,

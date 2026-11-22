@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { RegisterDto } from './dto/Register.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/PasswordReset.dto';
 import { AuthService } from './auth.service';
 import { PassportLocalGuard } from './guards/passport-local.guard';
 import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
@@ -30,6 +31,22 @@ export class PassportAuthController {
   async register(@Body() body: RegisterDto) {
     const { accessToken, refreshToken, userId, username } = await this.authService.register(body);
     return { userId, username, accessToken, refreshToken };
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('forgot-password')
+  async forgotPassword(@Body() body: ForgotPasswordDto) {
+    await this.authService.requestPasswordReset(body.email);
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password')
+  async resetPassword(@Body() body: ResetPasswordDto) {
+    await this.authService.resetPassword(body.token, body.password);
+    return { ok: true };
   }
 
   @Public()

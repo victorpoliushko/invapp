@@ -24,6 +24,12 @@ export class UserDto {
   @Exclude()
   password: string;
 
+  @Exclude()
+  passwordResetTokenHash?: string;
+
+  @Exclude()
+  passwordResetExpiresAt?: Date;
+
   @IsDefined()
   @IsNotEmpty()
   @IsEnum(Role)

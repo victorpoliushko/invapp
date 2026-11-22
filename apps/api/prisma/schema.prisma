@@ -23,6 +23,9 @@ model User {
   role               Role    @default(USER)
   defaultCurrency    String  @default("USD")
 
+  passwordResetTokenHash String?   @unique
+  passwordResetExpiresAt DateTime?
+
   vault UserVault?
 
   settings         UserSettings?

@@ -24,7 +24,7 @@ describe('AuthService', () => {
       signAsync: jest.fn(),
     };
 
-    service = new AuthService(userService, jwtService, { expiresIn: '7d' } as any);
+    service = new AuthService(userService, jwtService, { expiresIn: '7d' } as any, {} as any);
     jest.clearAllMocks();
   });
 

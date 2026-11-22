@@ -83,6 +83,29 @@ export class UsersService {
     return await this.prismaService.user.update({ where: { id: userId }, data: { hashedRefreshToken } });
   }
 
+  async setPasswordResetToken(id: string, tokenHash: string, expiresAt: Date) {
+    await this.prismaService.user.update({
+      where: { id },
+      data: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt },
+    });
+  }
+
+  async findByPasswordResetToken(tokenHash: string): Promise<User | null> {
+    return this.prismaService.user.findUnique({ where: { passwordResetTokenHash: tokenHash } });
+  }
+
+  async resetPassword(id: string, password: string) {
+    await this.prismaService.user.update({
+      where: { id },
+      data: {
+        password: await bcrypt.hash(password, 10),
+        passwordResetTokenHash: null,
+        passwordResetExpiresAt: null,
+        hashedRefreshToken: null,
+      },
+    });
+  }
+
   async delete(id: string) {
     const prisma = this.prismaService;
     const portfolioId = { in: (await prisma.portfolio.findMany({ where: { userId: id }, select: { id: true } })).map((p) => p.id) };
