@@ -80,6 +80,11 @@ export default function RegisterPage() {
           </button>
         </div>
 
+        <p className="auth-legal">
+          By creating an account, you agree to the <Link to="/terms">Terms of Use</Link> and{" "}
+          <Link to="/privacy">Privacy Policy</Link>.
+        </p>
+
         <p className="auth-switch">
           Already have an account? <Link to="/login">Log in</Link>
         </p>

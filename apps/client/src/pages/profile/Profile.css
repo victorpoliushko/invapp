@@ -156,6 +156,11 @@
   text-align: right;
 }
 
+.settings-link-row {
+  color: inherit;
+  text-decoration: none;
+}
+
 .settings-danger-btn {
   color: var(--text-danger);
 }

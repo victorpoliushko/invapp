@@ -35,6 +35,18 @@
   text-align: center;
 }
 
+.auth-legal {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-label);
+  text-align: center;
+}
+
+.auth-legal a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .auth-switch a {
   color: var(--text-success);
   font-weight: var(--weight-semi-bold);

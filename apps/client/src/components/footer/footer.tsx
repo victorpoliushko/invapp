@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import "./footer.css";
 
 export function Footer() {
@@ -7,6 +8,8 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-content">
         <span className="footer-copyright">© {year} Ingest Solution</span>
+        <Link to="/privacy" className="footer-link">Privacy</Link>
+        <Link to="/terms" className="footer-link">Terms</Link>
       </div>
     </footer>
   );

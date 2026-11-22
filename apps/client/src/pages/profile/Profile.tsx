@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../AuthContext";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
 import "./Profile.css";
@@ -195,6 +195,14 @@ export default function Profile() {
             <span>Delete account</span>
             <button className="settings-edit-btn settings-danger-btn" onClick={() => setDeletingAccount(true)}>Delete</button>
           </div>
+        </div>
+      </div>
+
+      <div className="settings-card">
+        <p className="settings-card-label">Legal</p>
+        <div className="settings-rows">
+          <Link to="/privacy" className="settings-row settings-link-row">Privacy policy</Link>
+          <Link to="/terms" className="settings-row settings-link-row">Terms of use</Link>
         </div>
       </div>
 

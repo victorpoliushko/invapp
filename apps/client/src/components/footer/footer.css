@@ -15,6 +15,11 @@
   box-sizing: border-box;
   color: var(--color-text-muted);
   font-size: var(--font-s);
+  gap: var(--space-lg);
+}
+
+.footer-link {
+  color: inherit;
 }
 
 @media (max-width: 600px) {
