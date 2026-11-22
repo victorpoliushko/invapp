@@ -18,6 +18,7 @@ describe('AuthService', () => {
       getUser: jest.fn(),
       findOne: jest.fn(),
       create: jest.fn(),
+      markEmailVerified: jest.fn(),
     };
 
     jwtService = {
@@ -154,11 +155,11 @@ describe('AuthService', () => {
 
   describe('validateJwtUser', () => {
     it('returns the current user shape when the user exists', async () => {
-      userService.findOne.mockResolvedValue({ id: 'u1', username: 'vic', role: 'ADMIN' });
+      userService.findOne.mockResolvedValue({ id: 'u1', username: 'vic', role: 'ADMIN', emailVerifiedAt: new Date() });
 
       const result = await service.validateJwtUser('u1');
 
-      expect(result).toEqual({ id: 'u1', name: 'vic', role: 'ADMIN' });
+      expect(result).toEqual({ id: 'u1', name: 'vic', role: 'ADMIN', emailVerified: true });
     });
 
     it('throws 404 when the user does not exist', async () => {
@@ -170,12 +171,12 @@ describe('AuthService', () => {
 
   describe('validateGoogleUser', () => {
     it('returns the existing user when found by email', async () => {
-      userService.getUserByEmail.mockResolvedValue({ id: 'u1', email: 'v@x.com' });
+      userService.getUserByEmail.mockResolvedValue({ id: 'u1', email: 'v@x.com', emailVerifiedAt: new Date() });
 
       const result = await service.validateGoogleUser({ email: 'v@x.com' } as any);
 
       expect(userService.create).not.toHaveBeenCalled();
-      expect(result).toEqual({ id: 'u1', email: 'v@x.com' });
+      expect(result).toEqual(expect.objectContaining({ id: 'u1', email: 'v@x.com' }));
     });
 
     it('creates a new user when none is found by email', async () => {
@@ -184,7 +185,7 @@ describe('AuthService', () => {
 
       const result = await service.validateGoogleUser({ email: 'new@x.com' } as any);
 
-      expect(userService.create).toHaveBeenCalledWith({ email: 'new@x.com' });
+      expect(userService.create).toHaveBeenCalledWith({ email: 'new@x.com' }, true);
       expect(result).toEqual({ id: 'u2', email: 'new@x.com' });
     });
   });

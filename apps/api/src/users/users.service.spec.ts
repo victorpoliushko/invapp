@@ -138,6 +138,7 @@ describe('UsersService', () => {
           email: 'v@x.com',
           password: 'hashed-pw',
           role: 'USER',
+          emailVerifiedAt: null,
         },
       });
       expect(result.id).toBe('u1');

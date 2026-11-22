@@ -41,11 +41,15 @@ export class UsersService {
     return plainToInstance(UserDto, foundUser)
   }
 
+  async getUserById(id: string): Promise<User | null> {
+    return this.prismaService.user.findUnique({ where: { id } });
+  }
+
   async findOne(id: string): Promise<UserDto> {
     return this.prismaService.user.findUniqueOrThrow({ where: { id }});
   }
 
-  async create(input: CreateUserDto): Promise<UserDto> {
+  async create(input: CreateUserDto, emailVerified = false): Promise<UserDto> {
     const { username, password, email, phoneNumber, role } = input;
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -56,7 +60,8 @@ export class UsersService {
         phoneNumber,
         email,
         password: hashedPassword,
-        role
+        role,
+        emailVerifiedAt: emailVerified ? new Date() : null,
       },
     });
 
@@ -103,6 +108,24 @@ export class UsersService {
         passwordResetExpiresAt: null,
         hashedRefreshToken: null,
       },
+    });
+  }
+
+  async setEmailVerificationToken(id: string, tokenHash: string, expiresAt: Date) {
+    await this.prismaService.user.update({
+      where: { id },
+      data: { emailVerificationTokenHash: tokenHash, emailVerificationExpiresAt: expiresAt },
+    });
+  }
+
+  async findByEmailVerificationToken(tokenHash: string): Promise<User | null> {
+    return this.prismaService.user.findUnique({ where: { emailVerificationTokenHash: tokenHash } });
+  }
+
+  async markEmailVerified(id: string) {
+    await this.prismaService.user.update({
+      where: { id },
+      data: { emailVerifiedAt: new Date(), emailVerificationTokenHash: null, emailVerificationExpiresAt: null },
     });
   }
 

@@ -7,12 +7,14 @@ import { Role, User } from "@prisma/client";
 import { GetUser } from "src/auth/decorators/GetUser.decorator";
 import { Roles } from "src/auth/decorators/roles.decorator";
 import { RolesGuard } from "src/auth/guards/roles/roles.guard";
+import { AllowUnverified } from "src/auth/decorators/allow-unverified.decorator";
 
 @Controller('users')
 export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Get(':id')
+  @AllowUnverified()
   @UseGuards(AuthGuard('jwt'))
   getUser(@Param('id') id: string, @GetUser() user: User) {
     assertSelfOrAdmin(id, user);
@@ -45,6 +47,7 @@ export class UsersController {
   }
 
   @Delete(':id')
+  @AllowUnverified()
   @UseGuards(AuthGuard('jwt'))
   deleteUser(@Param('id') id: string, @GetUser() user: User) {
     assertSelfOrAdmin(id, user);

@@ -14,6 +14,16 @@ export class MailService {
     );
   }
 
+  async sendEmailVerification(to: string, link: string): Promise<void> {
+    await this.send(
+      to,
+      'Confirm your email for Invapp',
+      `<p>Welcome to Invapp! Confirm your email address to start using your account.</p>
+<p><a href="${link}">Confirm email</a></p>
+<p>The link works for 24 hours. If you didn't create an Invapp account, ignore this email.</p>`,
+    );
+  }
+
   private async send(to: string, subject: string, html: string): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) throw new InternalServerErrorException('Email is not configured');

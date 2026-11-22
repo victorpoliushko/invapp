@@ -26,6 +26,10 @@ model User {
   passwordResetTokenHash String?   @unique
   passwordResetExpiresAt DateTime?
 
+  emailVerifiedAt            DateTime?
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+
   vault UserVault?
 
   settings         UserSettings?

@@ -30,6 +30,14 @@ export class UserDto {
   @Exclude()
   passwordResetExpiresAt?: Date;
 
+  @Exclude()
+  emailVerificationTokenHash?: string;
+
+  @Exclude()
+  emailVerificationExpiresAt?: Date;
+
+  emailVerifiedAt?: Date | null;
+
   @IsDefined()
   @IsNotEmpty()
   @IsEnum(Role)

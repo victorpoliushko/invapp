@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpStatus, Logger, HttpException, Inject, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { RegisterDto } from './dto/Register.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -15,6 +15,8 @@ import { createHash, randomBytes } from 'crypto';
 import { MailService } from '../mail/mail.service';
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const VERIFY_RESEND_COOLDOWN_MS = 60 * 1000;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export type AuthInput = {
@@ -56,6 +58,30 @@ export class AuthService {
     await this.mailService.sendPasswordReset(user.email, `${frontendUrl}/reset-password?token=${token}`);
   }
 
+  async sendEmailVerification(userId: string): Promise<void> {
+    const user = await this.userService.getUserById(userId);
+    if (!user || user.emailVerifiedAt) return;
+
+    const issuedAt = user.emailVerificationExpiresAt ? user.emailVerificationExpiresAt.getTime() - VERIFY_TOKEN_TTL_MS : 0;
+    if (Date.now() - issuedAt < VERIFY_RESEND_COOLDOWN_MS) {
+      throw new HttpException('Please wait a minute before asking for another email', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    await this.userService.setEmailVerificationToken(user.id, hashToken(token), new Date(Date.now() + VERIFY_TOKEN_TTL_MS));
+
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    await this.mailService.sendEmailVerification(user.email, `${frontendUrl}/verify-email?token=${token}`);
+  }
+
+  async verifyEmail(token: string): Promise<void> {
+    const user = await this.userService.findByEmailVerificationToken(hashToken(token));
+    if (!user || !user.emailVerificationExpiresAt || user.emailVerificationExpiresAt < new Date()) {
+      throw new BadRequestException('This verification link is invalid or has expired');
+    }
+    await this.userService.markEmailVerified(user.id);
+  }
+
   async resetPassword(token: string, password: string): Promise<void> {
     const user = await this.userService.findByPasswordResetToken(hashToken(token));
     if (!user || !user.passwordResetExpiresAt || user.passwordResetExpiresAt < new Date()) {
@@ -93,6 +119,11 @@ export class AuthService {
     }
 
     const user = await this.userService.create({ username, email, password: input.password, role: Role.USER });
+    try {
+      await this.sendEmailVerification(user.id);
+    } catch (err) {
+      new Logger(AuthService.name).error(`Verification email failed for ${user.id}: ${err}`);
+    }
     return this.signIn({ userId: user.id, username: user.username });
   }
 
@@ -155,13 +186,16 @@ export class AuthService {
       getReasonPhrase(StatusCodes.NOT_FOUND),
       StatusCodes.NOT_FOUND
     );
-    const currentUser: CurrentUser = { id: user.id, name: user.username, role: user.role };
+    const currentUser: CurrentUser = { id: user.id, name: user.username, role: user.role, emailVerified: !!user.emailVerifiedAt };
     return currentUser; 
   }
 
   async validateGoogleUser(googleUser: CreateUserDto) {
     const user = await this.userService.getUserByEmail(googleUser.email)
-    if (user) return user;
-    return await this.userService.create(googleUser);
+    if (user) {
+      if (!user.emailVerifiedAt) await this.userService.markEmailVerified(user.id);
+      return user;
+    }
+    return await this.userService.create(googleUser, true);
   }
 }

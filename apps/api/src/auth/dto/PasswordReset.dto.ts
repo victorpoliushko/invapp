@@ -14,3 +14,9 @@ export class ResetPasswordDto {
   @MinLength(8, { message: 'password must be at least 8 characters' })
   password: string;
 }
+
+export class VerifyEmailDto {
+  @IsString()
+  @IsNotEmpty()
+  token: string;
+}

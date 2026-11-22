@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { RegisterDto } from './dto/Register.dto';
-import { ForgotPasswordDto, ResetPasswordDto } from './dto/PasswordReset.dto';
+import { ForgotPasswordDto, ResetPasswordDto, VerifyEmailDto } from './dto/PasswordReset.dto';
+import { AllowUnverified } from './decorators/allow-unverified.decorator';
 import { AuthService } from './auth.service';
 import { PassportLocalGuard } from './guards/passport-local.guard';
 import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
@@ -50,12 +51,29 @@ export class PassportAuthController {
   }
 
   @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('verify-email')
+  async verifyEmail(@Body() body: VerifyEmailDto) {
+    await this.authService.verifyEmail(body.token);
+    return { ok: true };
+  }
+
+  @AllowUnverified()
+  @HttpCode(HttpStatus.OK)
+  @Post('resend-verification')
+  async resendVerification(@Req() request) {
+    await this.authService.sendEmailVerification(request.user.id);
+    return { ok: true };
+  }
+
+  @Public()
   @Post('refresh')
   @UseGuards(RefreshAuthGuard)
   refreshToken(@Req() request) {
     return this.authService.refreshToken({ userId: request.user.id, username: request.user.username });
   }
 
+  @AllowUnverified()
   @UseGuards(PassportJwtAuthGuard)
   @Post('logout')
   signOut(@Req() request) {

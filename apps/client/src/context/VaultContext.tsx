@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useEmailVerification } from "./EmailVerificationContext";
 import { useAuth } from "../AuthContext";
 import { secureFetch } from "../api/secureFetch";
 import {
@@ -46,6 +47,7 @@ async function readVault(res: Response): Promise<StoredVault | null> {
 
 export function VaultProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
+  const { verified } = useEmailVerification();
   const [status, setStatus] = useState<VaultStatus>("idle");
   const [vault, setVault] = useState<StoredVault | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -56,7 +58,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     previousUserId.current = userId;
     if (signedOut) lockVault();
 
-    if (!userId) {
+    if (!userId || !verified) {
       setVault(null);
       setStatus("idle");
       return;
@@ -90,7 +92,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [userId, attempt]);
+  }, [userId, verified, attempt]);
 
   const setUp = useCallback(
     async (passphrase: string) => {

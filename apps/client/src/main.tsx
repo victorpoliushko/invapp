@@ -13,6 +13,8 @@ import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage.tsx";
 import PrivacyPage from "./pages/legal/PrivacyPage.tsx";
 import TermsPage from "./pages/legal/TermsPage.tsx";
+import VerifyEmailPage from "./pages/auth/VerifyEmailPage.tsx";
+import { EmailVerificationProvider } from "./context/EmailVerificationContext.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { MainPage } from "./pages/main/Main.tsx";
 import { AuthProvider } from "./AuthContext.tsx";
@@ -53,6 +55,10 @@ const router = createBrowserRouter([
       {
         path: "/reset-password",
         element: <ResetPasswordPage />,
+      },
+      {
+        path: "/verify-email",
+        element: <VerifyEmailPage />,
       },
       {
         path: "/privacy",
@@ -104,11 +110,13 @@ function PortfolioProviderWrapper() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
-      <VaultProvider>
-        <CurrencyProvider>
-          <RouterProvider router={router} />
-        </CurrencyProvider>
-      </VaultProvider>
+      <EmailVerificationProvider>
+        <VaultProvider>
+          <CurrencyProvider>
+            <RouterProvider router={router} />
+          </CurrencyProvider>
+        </VaultProvider>
+      </EmailVerificationProvider>
     </AuthProvider>
   </StrictMode>,
 );
