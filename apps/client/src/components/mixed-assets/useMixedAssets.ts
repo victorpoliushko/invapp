@@ -4,7 +4,7 @@ import { usePortfolio } from "../../context/PortfolioContext";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
 import { API_BASE_URL } from "../../config";
 import { MixedAsset } from "./types";
-import { cashCredit } from "../../finance/cash";
+import { cashCredit } from "@invapp/shared";
 
 export type NewMixedAssetInput = {
   name: string;

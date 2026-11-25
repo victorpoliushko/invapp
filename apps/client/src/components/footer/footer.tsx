@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="footer-content">
-        <span className="footer-copyright">© {year} Ingest Solution</span>
+        <span className="footer-copyright">© {year} Victor Poliushko</span>
         <Link to="/privacy" className="footer-link">Privacy</Link>
         <Link to="/terms" className="footer-link">Terms</Link>
       </div>

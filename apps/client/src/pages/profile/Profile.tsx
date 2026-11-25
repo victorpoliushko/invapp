@@ -80,8 +80,8 @@ export default function Profile() {
       const updated = await res.json();
       setUser(updated);
       setIsEditing(false);
-    } catch (e: any) {
-      setSaveError(e.message);
+    } catch (e) {
+      setSaveError((e as Error).message);
     } finally {
       setSaving(false);
     }

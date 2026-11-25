@@ -3,7 +3,7 @@ import "./NetWorthAllocation.css";
 import { useCurrency } from "../../context/CurrencyContext";
 import { formatCurrency } from "../../utils/money";
 import { useAllPortfolios } from "../../hooks/useAllPortfolios";
-import { combinedNetWorth, NetWorthByType } from "../../finance/valuation";
+import { combinedNetWorth, NetWorthByType } from "@invapp/shared";
 
 const ASSET_CLASSES: { key: keyof NetWorthByType; label: string; color: string }[] = [
   { key: "cash", label: "Cash", color: "var(--decorative-cash)" },

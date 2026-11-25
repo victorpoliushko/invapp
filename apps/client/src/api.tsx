@@ -1,7 +1,7 @@
 import { PortfolioDto } from "./types/portfolio";
 import { API_BASE_URL as BASE_URL } from "./config";
 
-const apiRequest = async (path: String) => {
+const apiRequest = async (path: string) => {
   const token = localStorage.getItem('accessToken');
   const response = await fetch(`${BASE_URL}${path}`, {
     headers: {
@@ -19,5 +19,5 @@ const contentType = response.headers.get("content-type");
   return response.json();
 };
 
-export const fetchPortfolio = (id: String): Promise<PortfolioDto> => apiRequest(`/portfolios/${id}`);
-export const fetchPortfolioPrices = (id: String) => apiRequest(`/portfolios/${id}/balance`);
+export const fetchPortfolio = (id: string): Promise<PortfolioDto> => apiRequest(`/portfolios/${id}`);
+export const fetchPortfolioPrices = (id: string) => apiRequest(`/portfolios/${id}/balance`);

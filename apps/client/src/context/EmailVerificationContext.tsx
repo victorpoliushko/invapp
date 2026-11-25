@@ -18,7 +18,7 @@ export function EmailVerificationProvider({ children }: { children: ReactNode })
 
   const refresh = useCallback(async () => {
     if (!userId) return;
-    const res = await secureFetch(`/users/${userId}`);
+    const res = await secureFetch(`/users/${userId}`, { skipDecrypt: true });
     if (!res.ok) throw new Error("Failed to load account");
     const user = await res.json();
     setEmail(user.email ?? null);

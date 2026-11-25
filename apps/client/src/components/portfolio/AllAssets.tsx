@@ -14,7 +14,7 @@ import { DigitalCashCard } from "../cash/DigitalCashCard";
 import { PositionCards } from "./PositionCards";
 import { useDisplayMoney } from "./DisplayCurrency";
 import { knownPrice } from "./positionMetrics";
-import { unitPrice } from "../../finance/valuation";
+import { unitPrice } from "@invapp/shared";
 
 type Holding = { key: string; amount: number; currency: string; card: ReactNode };
 

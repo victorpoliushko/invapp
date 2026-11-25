@@ -24,7 +24,7 @@ import chevronIcon from "../../assets/icons/chevron-right.svg";
 import editIcon from "../../assets/icons/edit.svg";
 import { formatCurrency } from "../../utils/money";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
-import { netWorthByType, totalNetWorth } from "../../finance/valuation";
+import { netWorthByType, totalNetWorth } from "@invapp/shared";
 import "../../pages/portfolio/PortfolioPage.css";
 
 const TABS: { id: AssetTab; label: string }[] = [

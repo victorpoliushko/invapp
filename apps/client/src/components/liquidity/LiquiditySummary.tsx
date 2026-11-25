@@ -3,8 +3,8 @@ import "./LiquiditySummary.css";
 import { useCurrency } from "../../context/CurrencyContext";
 import { formatCurrency } from "../../utils/money";
 import { useAllPortfolios } from "../../hooks/useAllPortfolios";
-import { computeLiquidity } from "../../finance/liquidity";
-import { combinedNetWorth } from "../../finance/valuation";
+import { computeLiquidity } from "@invapp/shared";
+import { combinedNetWorth } from "@invapp/shared";
 
 // The reference data only has day-level granularity (no hours), so a
 // same-day range (e.g. major crypto) reads as "same day" rather than the

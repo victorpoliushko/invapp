@@ -2,9 +2,9 @@ import { useParams } from "react-router-dom";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
 import { usePortfolio } from "../../context/PortfolioContext";
 import { PortfolioDto, PositionDto } from "../../types/portfolio";
-import { positionFromTrades } from "../../finance/positions";
-import { cashCredit } from "../../finance/cash";
-import { unitPrice } from "../../finance/valuation";
+import { positionFromTrades } from "@invapp/shared";
+import { cashCredit } from "@invapp/shared";
+import { unitPrice } from "@invapp/shared";
 
 export type PositionTransactionInput = {
   assetName: string;

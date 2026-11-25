@@ -4,8 +4,8 @@ import { usePortfolio } from "../../context/PortfolioContext";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
 import { API_BASE_URL } from "../../config";
 import { Bond, CouponFrequency } from "./types";
-import { bondHoldingFromTrades } from "../../finance/positions";
-import { cashCredit } from "../../finance/cash";
+import { bondHoldingFromTrades } from "@invapp/shared";
+import { cashCredit } from "@invapp/shared";
 
 export type NewBondInput = {
   isin: string;

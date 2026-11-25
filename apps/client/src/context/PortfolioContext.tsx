@@ -10,7 +10,7 @@ interface PortfolioContextType {
   loadingPrices: Record<string, boolean>;
   currentPrices: Record<string, number>;
   loadingPortfolios: boolean;
-  addTransaction: (type: string, assetId: string, data: any) => Promise<void>;
+  addTransaction: (type: string, assetId: string, data: unknown) => Promise<void>;
   deleteAsset: (assetId: string) => Promise<void>;
   updatePortfolioName: (name: string) => Promise<void>;
   refreshPortfolio: () => Promise<void>;
@@ -79,7 +79,7 @@ export const PortfolioProvider = ({
     const positions = [...(data?.stockPositions ?? []), ...(data?.cryptoPositions ?? [])];
     if (positions.length) {
       fetchCurrentPrices(
-        positions.map((pa: any) => ({ assetId: pa.assetId, ticker: pa.asset.ticker }))
+        positions.map((pa: { assetId: string; asset: { ticker: string } }) => ({ assetId: pa.assetId, ticker: pa.asset.ticker }))
       );
     }
   };

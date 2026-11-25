@@ -46,8 +46,8 @@ export default function LoginPage() {
       setTimeout(() => {
         navigate("/main", { replace: true });
       }, 3000);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

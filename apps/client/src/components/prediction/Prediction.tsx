@@ -3,8 +3,8 @@ import "./Prediction.css";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useAllPortfolios } from "../../hooks/useAllPortfolios";
 import { formatCurrency } from "../../utils/money";
-import { combinedNetWorth } from "../../finance/valuation";
-import { expectedAnnualRate, MARKET_RATE, project } from "../../finance/prediction";
+import { combinedNetWorth } from "@invapp/shared";
+import { expectedAnnualRate, MARKET_RATE, project } from "@invapp/shared";
 
 const STORAGE_KEY = "invapp.prediction";
 const MAX_YEARS = 40;

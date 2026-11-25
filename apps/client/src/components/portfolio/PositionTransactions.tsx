@@ -8,7 +8,7 @@ import { TRANSACTION_COLORS } from "./transactionColors";
 import { formatQuantity } from "../../utils/formatQuantity";
 import { useDisplayMoney } from "./DisplayCurrency";
 import { useFetchWithRedirect } from "../../hooks/useApiWithRedirect";
-import { positionFromTrades } from "../../finance/positions";
+import { positionFromTrades } from "@invapp/shared";
 
 type EditState = {
   date: string;
