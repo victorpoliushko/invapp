@@ -14,7 +14,11 @@ export class RefreshStrategy extends PassportStrategy(Strategy, "refresh-jwt") {
     private authService: AuthService
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // Web and mobile send { refreshToken } in the body; the header still works.
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromBodyField("refreshToken"),
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
       ignoreExpiration: false,
       secretOrKey: refreshJwtConfiguration.secret,
       passReqToCallback: true
@@ -22,7 +26,8 @@ export class RefreshStrategy extends PassportStrategy(Strategy, "refresh-jwt") {
   }
 
   async validate(req: Request, payload: any) {
-    const refreshToken = req.get("authorization").replace("Bearer", "").trim();
+    const refreshToken =
+      req.body?.refreshToken ?? (req.get("authorization") ?? "").replace("Bearer", "").trim();
     const userId = payload.userId;
     return await this.authService.validateRefreshToken(userId, refreshToken);
   }

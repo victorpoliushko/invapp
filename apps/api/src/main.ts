@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { AllExceptionsFilter } from './filters/all-exceptions.filter';
@@ -7,9 +8,14 @@ async function bootstrap() {
   console.log(`
    aaaaa} 
   `);
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['log', 'error', 'warn', 'debug', 'verbose'],
   });
+  // Behind a load balancer req.ip is the proxy's address, so every user would
+  // share one rate-limit bucket. Set TRUST_PROXY to the number of proxy hops in
+  // production; leave it unset locally so X-Forwarded-For can't be spoofed.
+  const proxyHops = Number(process.env.TRUST_PROXY);
+  if (proxyHops > 0) app.set('trust proxy', proxyHops);
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableCors({

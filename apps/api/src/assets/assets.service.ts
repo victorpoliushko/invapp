@@ -9,6 +9,15 @@ import { getReasonPhrase, StatusCodes } from 'http-status-codes';
 import { PaginationDTO } from './dto/pagination.dto';
 import { v4 as uuidv4 } from 'uuid';
 import * as finnhub from 'finnhub';
+import { InFlight, TtlCache } from '../common/ttl-cache';
+
+const PRICE_TTL_MS = 60 * 60 * 1000;
+// Unknown tickers and upstream failures are retried at most this often.
+const MISS_TTL_MS = 10 * 60 * 1000;
+const SEARCH_TTL_MS = 60 * 60 * 1000;
+const MAX_QUERY_LENGTH = 40;
+const TICKER_PATTERN = /^[A-Z0-9.\-:^=]{1,20}$/;
+const MAX_PAGE_SIZE = 100;
 
 @Injectable()
 export class AssetsService {
@@ -18,19 +27,36 @@ export class AssetsService {
     private prismaService: PrismaService,
   ) {}
 
+  // One upstream call per ticker per PRICE_TTL_MS, shared by every user:
+  // memory cache -> DB cache (survives restarts) -> Finnhub/CoinGecko.
+  private priceCache = new TtlCache<number>(5000);
+  private priceRequests = new InFlight<number>();
+  private searchCache = new TtlCache<unknown[]>(1000);
+  private searchRequests = new InFlight<unknown[]>();
+
   async getSharePrice(asset: string): Promise<number> {
-    const symbol = asset.trim().toUpperCase();
-    const CACHE_TTL_MS = 60 * 60 * 1000;
+    const symbol = (asset ?? '').trim().toUpperCase();
+    if (!TICKER_PATTERN.test(symbol)) return 0;
+    const cached = this.priceCache.get(symbol);
+    if (cached !== undefined) return cached;
+    return this.priceRequests.run(symbol, async () => {
+      const price = await this.fetchSharePrice(symbol);
+      this.priceCache.set(symbol, price.value, price.ttlMs);
+      return price.value;
+    });
+  }
 
+  private async fetchSharePrice(symbol: string): Promise<{ value: number; ttlMs: number }> {
     const existing = await this.prismaService.asset.findUnique({ where: { ticker: symbol } });
-    if (
-      existing?.currentPrice != null &&
-      existing.priceUpdatedAt &&
-      Date.now() - existing.priceUpdatedAt.getTime() < CACHE_TTL_MS
-    ) {
-      return existing.currentPrice;
+    if (existing?.currentPrice != null && existing.priceUpdatedAt) {
+      const age = Date.now() - existing.priceUpdatedAt.getTime();
+      if (age < PRICE_TTL_MS) return { value: existing.currentPrice, ttlMs: PRICE_TTL_MS - age };
     }
+    const price = await this.fetchUpstreamPrice(symbol, existing);
+    return price > 0 ? { value: price, ttlMs: PRICE_TTL_MS } : { value: existing?.currentPrice ?? 0, ttlMs: MISS_TTL_MS };
+  }
 
+  private async fetchUpstreamPrice(symbol: string, existing: Asset | null): Promise<number> {
     if (existing?.dataSource === 'COINGECKO' && existing.coingeckoId) {
       return this.getCryptoPrice(existing.coingeckoId, symbol);
     }
@@ -42,10 +68,7 @@ export class AssetsService {
       const response = await lastValueFrom(this.httpService.get(quoteUrl));
       const price = response.data?.c;
 
-      if (!price) {
-        console.error('Full API Response:', JSON.stringify(response.data));
-        return existing?.currentPrice ?? 0;
-      }
+      if (!price) return 0;
 
       if (existing) {
         await this.prismaService.asset.update({
@@ -56,8 +79,8 @@ export class AssetsService {
 
       return price;
     } catch (error) {
-      console.error(`API error for ${asset}:`, error.message);
-      return existing?.currentPrice ?? 0;
+      console.error(`API error for ${symbol}:`, error.message);
+      return 0;
     }
   }
 
@@ -98,7 +121,7 @@ return response.data;
 
   async getAssets(paginationDTO: PaginationDTO): Promise<AssetDto[]> {
     return await this.prismaService.asset.findMany({
-      take: paginationDTO.limit,
+      take: Math.min(paginationDTO.limit ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE),
       skip: paginationDTO.offset,
     });
   }
@@ -153,6 +176,10 @@ return response.data;
   }
 
   async searchCrypto(query: string): Promise<{ id: string; symbol: string; name: string; thumb: string }[]> {
+    return this.cachedSearch('crypto', query, () => this.searchCryptoUpstream(query));
+  }
+
+  private async searchCryptoUpstream(query: string): Promise<{ id: string; symbol: string; name: string; thumb: string }[]> {
     const coingeckoApiKey = this.configService.get<string>('COINGECKO_API_KEY');
     const url = `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(query)}`;
     const response = await lastValueFrom(
@@ -167,7 +194,25 @@ return response.data;
     }));
   }
 
-  async findAssetInAPI(asset: string): Promise<Asset> {
+  async findAssetInAPI(asset: string): Promise<{ assetSymbol: string; name: string }[]> {
+    return this.cachedSearch('stock', asset, () => this.findAssetUpstream(asset));
+  }
+
+  // Same query from any user within SEARCH_TTL_MS reuses the first answer.
+  private async cachedSearch<T>(kind: string, query: string, fetch: () => Promise<T[]>): Promise<T[]> {
+    const normalized = (query ?? '').trim().toLowerCase();
+    if (!normalized || normalized.length > MAX_QUERY_LENGTH) return [];
+    const key = `${kind}:${normalized}`;
+    const cached = this.searchCache.get(key);
+    if (cached) return cached as T[];
+    return this.searchRequests.run(key, async () => {
+      const results = await fetch();
+      this.searchCache.set(key, results, SEARCH_TTL_MS);
+      return results;
+    }) as Promise<T[]>;
+  }
+
+  private async findAssetUpstream(asset: string): Promise<{ assetSymbol: string; name: string }[]> {
     try {
       const apikey = this.configService.get<string>('FINNHUB_API_KEY');
       const matchingUrl = `https://finnhub.io/api/v1/search?q=${encodeURIComponent(asset.trim())}&token=${apikey}`;

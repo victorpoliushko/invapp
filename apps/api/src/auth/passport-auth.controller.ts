@@ -9,12 +9,14 @@ import { StatusCodes } from 'http-status-codes';
 import { RefreshAuthGuard } from './guards/refresh-auth/refresh-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { GoogleAuthGuard } from './guards/google-auth/google-auth.guard';
+import { EmailThrottle, LoginThrottle, RefreshThrottle, SignupThrottle, TokenThrottle } from '../common/throttle';
 @Controller('auth-v2')
 export class PassportAuthController {
   constructor(private authService: AuthService) {}
 
   @Public()
   @HttpCode(HttpStatus.OK)
+  @LoginThrottle()
   @Post('login')
   @UseGuards(PassportLocalGuard)
   async login(@Req() req, @Res({ passthrough: true }) res) {
@@ -28,6 +30,7 @@ export class PassportAuthController {
   }
 
   @Public()
+  @SignupThrottle()
   @Post('register')
   async register(@Body() body: RegisterDto) {
     const { accessToken, refreshToken, userId, username } = await this.authService.register(body);
@@ -36,6 +39,7 @@ export class PassportAuthController {
 
   @Public()
   @HttpCode(HttpStatus.OK)
+  @EmailThrottle()
   @Post('forgot-password')
   async forgotPassword(@Body() body: ForgotPasswordDto) {
     await this.authService.requestPasswordReset(body.email);
@@ -44,6 +48,7 @@ export class PassportAuthController {
 
   @Public()
   @HttpCode(HttpStatus.OK)
+  @TokenThrottle()
   @Post('reset-password')
   async resetPassword(@Body() body: ResetPasswordDto) {
     await this.authService.resetPassword(body.token, body.password);
@@ -52,6 +57,7 @@ export class PassportAuthController {
 
   @Public()
   @HttpCode(HttpStatus.OK)
+  @TokenThrottle()
   @Post('verify-email')
   async verifyEmail(@Body() body: VerifyEmailDto) {
     await this.authService.verifyEmail(body.token);
@@ -60,6 +66,7 @@ export class PassportAuthController {
 
   @AllowUnverified()
   @HttpCode(HttpStatus.OK)
+  @EmailThrottle()
   @Post('resend-verification')
   async resendVerification(@Req() request) {
     await this.authService.sendEmailVerification(request.user.id);
@@ -67,6 +74,7 @@ export class PassportAuthController {
   }
 
   @Public()
+  @RefreshThrottle()
   @Post('refresh')
   @UseGuards(RefreshAuthGuard)
   refreshToken(@Req() request) {

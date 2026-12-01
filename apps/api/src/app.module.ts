@@ -27,10 +27,13 @@ import { TransactionsModule } from './transactions/transactions.module';
 import { RealEstateModule } from './real-estate/real-estate.module';
 import { BondsModule } from './bonds/bonds.module';
 import { VaultModule } from './vault/vault.module';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { DEFAULT_LIMIT } from './common/throttle';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [configuration, refreshJwtConfig] }),
+    ThrottlerModule.forRoot({ throttlers: [{ name: 'default', ...DEFAULT_LIMIT }] }),
     HttpModule,
     UsersModule,
     AuthModule,

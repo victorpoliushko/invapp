@@ -18,6 +18,7 @@ import { RolesGuard } from './guards/roles/roles.guard';
 import googleOauthConfig from './config/google-oauth.config';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { MailService } from '../mail/mail.service';
+import { UserThrottlerGuard } from '../common/throttle';
 
 @Module({
   imports: [
@@ -47,6 +48,11 @@ import { MailService } from '../mail/mail.service';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    // After the JWT guard, so it can key limits by user id.
+    {
+      provide: APP_GUARD,
+      useClass: UserThrottlerGuard,
     },
   ],
   controllers: [PassportAuthController],
