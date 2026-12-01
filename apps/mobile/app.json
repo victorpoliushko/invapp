@@ -8,7 +8,11 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.poliushko.invapp"
+      "bundleIdentifier": "com.poliushko.invapp",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -27,9 +31,30 @@
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0d0f14"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Invapp uses Face ID to unlock the app."
+        }
+      ],
+      "expo-apple-authentication"
     ],
     "scheme": "invapp",
-    "backgroundColor": "#0d0f14"
+    "backgroundColor": "#0d0f14",
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#0d0f14"
+    }
   }
 }

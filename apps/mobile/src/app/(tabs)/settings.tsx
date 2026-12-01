@@ -1,15 +1,28 @@
 import { useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, ErrorText, Label, Title } from "../../components/ui";
 import { useAccount } from "../../context/AccountContext";
 import { useAuth } from "../../context/AuthContext";
 import { useVault } from "../../context/VaultContext";
+import { useBiometricLock } from "../../context/BiometricLockContext";
+import Constants from "expo-constants";
 import { WEB_URL } from "../../lib/config";
 import { ChangePassphraseSheet, SwitchModeSheet } from "../../components/sheets/SecuritySheets";
 import { colors, font, radius, space, weight } from "../../theme";
 
 const CURRENCIES = ["USD", "EUR", "UAH"];
+const SUPPORT_EMAIL = "victor.poliushko@gmail.com";
+
+function reportBug() {
+  const subject = encodeURIComponent("Invapp bug report");
+  const body = encodeURIComponent(
+    `What happened:\n\n\nWhat you expected:\n\n\n---\nApp ${Constants.expoConfig?.version ?? "?"} · ${Platform.OS} ${Platform.Version}`,
+  );
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() =>
+    Alert.alert("Report a bug", `Email us at ${SUPPORT_EMAIL}`),
+  );
+}
 
 function confirmDestructive(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
@@ -25,6 +38,7 @@ export default function SettingsScreen() {
   const { logout } = useAuth();
   const { account, setDefaultCurrency, deleteAccount } = useAccount();
   const { mode } = useVault();
+  const biometric = useBiometricLock();
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"mode" | "passphrase" | null>(null);
 
@@ -42,11 +56,15 @@ export default function SettingsScreen() {
     }
   };
 
+  const logOut = async () => {
+    if (await confirmDestructive("Log out?", "You'll need to sign in again to see your portfolios.", "Log out")) logout();
+  };
+
   const changeCurrency = (currency: string) => setDefaultCurrency(currency).catch((err) => setError((err as Error).message));
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Title>Settings</Title>
         {error ? <ErrorText>{error}</ErrorText> : null}
 
@@ -84,6 +102,22 @@ export default function SettingsScreen() {
             onPress={() => setSheet("mode")}
           />
           {mode === "PRIVATE" ? <LinkRow label="Change passphrase" onPress={() => setSheet("passphrase")} /> : null}
+          {biometric.available ? (
+            <View style={styles.row}>
+              <Text style={styles.rowLabel}>Unlock with {biometric.label}</Text>
+              <Switch
+                value={biometric.enabled}
+                onValueChange={(on) => biometric.setEnabled(on).catch(() => setError(`Couldn't change ${biometric.label}.`))}
+                trackColor={{ true: colors.primary }}
+                accessibilityLabel={`Unlock with ${biometric.label}`}
+              />
+            </View>
+          ) : null}
+        </Card>
+
+        <Card>
+          <Label>Support</Label>
+          <LinkRow label="Report a bug" onPress={reportBug} />
         </Card>
 
         <Card>
@@ -92,7 +126,7 @@ export default function SettingsScreen() {
           <LinkRow label="Terms of use" onPress={() => Linking.openURL(`${WEB_URL}/terms`)} />
         </Card>
 
-        <Button title="Log out" variant="secondary" onPress={logout} />
+        <Button title="Log out" variant="secondary" onPress={logOut} />
         <Button title="Delete account" variant="danger" onPress={remove} />
       </ScrollView>
       {sheet === "mode" ? <SwitchModeSheet onClose={() => setSheet(null)} /> : null}

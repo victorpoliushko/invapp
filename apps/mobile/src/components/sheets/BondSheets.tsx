@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { Button, Field } from "../ui";
 import { confirm, DateField, FormActions, NumberField, OptionPicker, Sheet, showError, useSubmit } from "../forms";
-import { DetailRow, HistoryTable } from "../AssetCard";
+import { DetailRow } from "../AssetCard";
+import { TradeHistory } from "../TradeHistory";
 import { usePortfolio } from "../../context/PortfolioContext";
-import { parseNumber, shortDate, today } from "../../lib/format";
+import { parseNumber, today } from "../../lib/format";
 import { Bond, BOND_CURRENCIES, CouponFrequency, FREQUENCY_LABEL } from "../../lib/types";
 import { colors, font, space } from "../../theme";
 
@@ -115,7 +116,7 @@ export function BondTradeSheet({ bond, type, onClose }: { bond: Bond; type: "BUY
 }
 
 export function BondDetailsSheet({ bond, onClose }: { bond: Bond; onClose: () => void }) {
-  const { money, deleteBond } = usePortfolio();
+  const { money, deleteBond, updateBondTrade, deleteBondTrade } = usePortfolio();
 
   const remove = async () => {
     const ok = await confirm(`Delete ${bond.isin}?`, "The bond and all its trades will be removed from this portfolio.", "Delete");
@@ -134,17 +135,13 @@ export function BondDetailsSheet({ bond, onClose }: { bond: Bond; onClose: () =>
       <DetailRow label="Total q-ty" value={String(bond.quantity)} />
       <DetailRow label="Face value" value={money(bond.faceValue, bond.currency, 2)} />
       <DetailRow label="Purchase price" value={money(bond.purchasePrice, bond.currency, 2)} />
-      <HistoryTable
-        columns={["Trade type", "Date", "Quantity", "Price"]}
-        rows={(bond.transactions ?? []).map((t) => ({
-          key: t.id,
-          cells: [
-            { text: t.type, color: t.type === "BUY" ? colors.success : colors.danger },
-            { text: shortDate(t.date) },
-            { text: String(t.quantity) },
-            { text: money(t.pricePerUnit, bond.currency, 2) },
-          ],
-        }))}
+      <TradeHistory
+        trades={bond.transactions ?? []}
+        quantityText={(q) => String(q)}
+        priceText={(p) => money(p, bond.currency, 2)}
+        priceLabel={`Price (${bond.currency})`}
+        onSave={(tradeId, edit) => updateBondTrade(bond.id, tradeId, edit)}
+        onDelete={(tradeId) => deleteBondTrade(bond.id, tradeId)}
       />
       <Button title={`Delete ${bond.isin}`} variant="danger" onPress={remove} />
     </Sheet>

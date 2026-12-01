@@ -4,6 +4,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { AccountProvider, useAccount } from "../context/AccountContext";
 import { VaultProvider, useVault } from "../context/VaultContext";
+import { BiometricLockProvider, useBiometricLock } from "../context/BiometricLockContext";
+import { LockScreen } from "../components/LockScreen";
 import { Loading } from "../components/ui";
 import { colors } from "../theme";
 
@@ -13,13 +15,21 @@ export default function RootLayout() {
       <AuthProvider>
         <AccountProvider>
           <VaultProvider>
-            <StatusBar style="light" />
-            <RootStack />
+            <BiometricLockProvider>
+              <StatusBar style="light" />
+              <RootStack />
+              <BiometricGate />
+            </BiometricLockProvider>
           </VaultProvider>
         </AccountProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
+}
+
+function BiometricGate() {
+  const { locked } = useBiometricLock();
+  return locked ? <LockScreen /> : null;
 }
 
 function RootStack() {
@@ -36,6 +46,7 @@ function RootStack() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.screen } }}>
+      <Stack.Screen name="auth-redirect" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />

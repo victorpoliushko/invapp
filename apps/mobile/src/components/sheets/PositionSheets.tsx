@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatCurrency } from "@invapp/shared";
 import { Button, Field, TextLink } from "../ui";
 import { confirm, DateField, FormActions, NumberField, Sheet, showError, useSubmit } from "../forms";
-import { DetailRow, HistoryTable } from "../AssetCard";
+import { DetailRow } from "../AssetCard";
+import { TradeHistory } from "../TradeHistory";
 import { usePortfolio } from "../../context/PortfolioContext";
 import { secureFetch } from "../../lib/api";
-import { formatQuantity, parseNumber, shortDate, today } from "../../lib/format";
+import { formatQuantity, parseNumber, today } from "../../lib/format";
 import { Position } from "../../lib/types";
 import { colors, font, radius, space, weight } from "../../theme";
 
@@ -198,12 +199,9 @@ export function PositionDetailsSheet({
   assetType: AssetType;
   onClose: () => void;
 }) {
-  const { money, livePrice, deletePosition } = usePortfolio();
+  const { money, livePrice, deletePosition, updatePositionTrade, deletePositionTrade } = usePortfolio();
   const ticker = position.asset.ticker;
   const current = livePrice(position);
-  const transactions = position.transactions
-    .slice()
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const remove = async () => {
     const ok = await confirm(
@@ -225,17 +223,13 @@ export function PositionDetailsSheet({
       <DetailRow label="Total q-ty" value={formatQuantity(position.quantity, assetType)} />
       <DetailRow label="Current price" value={current != null ? money(current, "USD", 2) : "—"} />
       <DetailRow label="Average price" value={position.price != null ? money(position.price, "USD", 2) : "—"} />
-      <HistoryTable
-        columns={["Trade type", "Date", "Quantity", "Price"]}
-        rows={transactions.map((t) => ({
-          key: t.id,
-          cells: [
-            { text: t.type, color: t.type === "BUY" ? colors.success : colors.danger },
-            { text: shortDate(t.date) },
-            { text: formatQuantity(t.quantityChange, assetType) },
-            { text: money(t.pricePerUnit, "USD", 2) },
-          ],
-        }))}
+      <TradeHistory
+        trades={position.transactions.map((t) => ({ ...t, quantity: t.quantityChange }))}
+        quantityText={(q) => formatQuantity(q, assetType)}
+        priceText={(p) => money(p, "USD", 2)}
+        priceLabel="Price (USD)"
+        onSave={(tradeId, edit) => updatePositionTrade(position.assetId, tradeId, edit)}
+        onDelete={(tradeId) => deletePositionTrade(position.assetId, tradeId)}
       />
       <Button title={`Delete ${ticker}`} variant="danger" onPress={remove} />
     </Sheet>

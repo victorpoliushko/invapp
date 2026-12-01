@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import {
   bondHoldingFromTrades,
   cashCredit,
+  oversold,
   formatCurrency,
   positionFromTrades,
   signedCurrency,
@@ -57,6 +58,9 @@ export type NewOtherInput = {
 
 export type CashInput = { name: string | null; currency: string; amount: number };
 
+// An edited trade: day is YYYY-MM-DD.
+export type TradeEdit = { date: string; quantity: number; pricePerUnit: number };
+
 type Money = (amount: number, from?: string, digits?: number) => string;
 
 type PortfolioContextType = {
@@ -73,10 +77,14 @@ type PortfolioContextType = {
   addTrade: (input: TradeInput) => Promise<void>;
   sellAllPosition: (assetId: string) => Promise<void>;
   deletePosition: (assetId: string) => Promise<void>;
+  updatePositionTrade: (assetId: string, tradeId: string, edit: TradeEdit) => Promise<void>;
+  deletePositionTrade: (assetId: string, tradeId: string) => Promise<void>;
   createBond: (input: NewBondInput) => Promise<void>;
   addBondTrade: (bondId: string, input: BondTradeInput) => Promise<void>;
   sellAllBond: (bondId: string) => Promise<void>;
   deleteBond: (bondId: string) => Promise<void>;
+  updateBondTrade: (bondId: string, tradeId: string, edit: TradeEdit) => Promise<void>;
+  deleteBondTrade: (bondId: string, tradeId: string) => Promise<void>;
   createProperty: (input: NewPropertyInput) => Promise<void>;
   updatePropertyPrices: (id: string, input: { purchasePrice: number; currentValue: number | null }) => Promise<void>;
   lend: (propertyId: string, input: LeaseInput) => Promise<void>;
@@ -173,6 +181,14 @@ export function PortfolioProvider({ id, children }: { id: string; children: Reac
       if (!bond) throw new Error("Bond not found");
       return bond;
     };
+    const findTrades = (assetId: string) => {
+      const found = findPosition((p) => p.assetId === assetId);
+      if (!found) throw new Error("Position not found");
+      return found.position.transactions;
+    };
+    const assertNotOversold = (trades: { type: TradeType; quantity: number }[]) => {
+      if (oversold(trades)) throw new Error("That would leave you selling more than you bought.");
+    };
     const credit = (category: CashCategory, currency: string, amount: number) =>
       cashCredit(cash(), category, currency, amount);
 
@@ -224,6 +240,22 @@ export function PortfolioProvider({ id, children }: { id: string; children: Reac
         });
       },
       deletePosition: (assetId) => send(`/portfolios/${id}/assets`, "DELETE", { assetId }),
+      // The server stores trades encrypted, so the new position totals are
+      // recomputed here from the edited list of trades.
+      updatePositionTrade: async (assetId, tradeId, edit) => {
+        const trades = findTrades(assetId);
+        const changed = { date: dayToIso(edit.date), quantityChange: edit.quantity, pricePerUnit: edit.pricePerUnit };
+        const next = trades.map((t) => (t.id === tradeId ? { ...t, ...changed } : t));
+        assertNotOversold(next.map((t) => ({ type: t.type, quantity: t.quantityChange })));
+        const position = positionFromTrades(next);
+        await send("/transactions", "PATCH", { id: tradeId, ...changed, position: { quantity: position.quantity, price: position.price } });
+      },
+      deletePositionTrade: async (assetId, tradeId) => {
+        const next = findTrades(assetId).filter((t) => t.id !== tradeId);
+        assertNotOversold(next.map((t) => ({ type: t.type, quantity: t.quantityChange })));
+        const position = positionFromTrades(next);
+        await send("/transactions", "DELETE", { id: tradeId, position: { quantity: position.quantity, price: position.price } });
+      },
 
       createBond: (input) =>
         send("/bonds", "POST", {
@@ -254,6 +286,17 @@ export function PortfolioProvider({ id, children }: { id: string; children: Reac
         await send(`/bonds/${bondId}/sell-all`, "POST", { cash: credit("GENERAL", bond.currency, proceeds) });
       },
       deleteBond: (bondId) => send(`/bonds/${bondId}`, "DELETE"),
+      updateBondTrade: async (bondId, tradeId, edit) => {
+        const changed = { date: dayToIso(edit.date), quantity: edit.quantity, pricePerUnit: edit.pricePerUnit };
+        const next = (findBond(bondId).transactions ?? []).map((t) => (t.id === tradeId ? { ...t, ...changed } : t));
+        assertNotOversold(next);
+        await send(`/bonds/transaction/${tradeId}`, "PATCH", { ...changed, bond: bondHoldingFromTrades(next) });
+      },
+      deleteBondTrade: async (bondId, tradeId) => {
+        const next = (findBond(bondId).transactions ?? []).filter((t) => t.id !== tradeId);
+        assertNotOversold(next);
+        await send(`/bonds/transaction/${tradeId}`, "DELETE", { bond: bondHoldingFromTrades(next) });
+      },
 
       createProperty: (input) =>
         send("/real-estate", "POST", {

@@ -91,6 +91,7 @@ export class PortfoliosService {
     const portfolios = await this.prismaService.portfolio.findMany({
       where: { userId },
       include: FULL_PORTFOLIO_INCLUDE,
+      orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
     });
     return portfolios.map((p) => plainToInstance(PortfolioDto, p));
   }

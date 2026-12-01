@@ -9,6 +9,8 @@ import { StatusCodes } from 'http-status-codes';
 import { RefreshAuthGuard } from './guards/refresh-auth/refresh-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { GoogleAuthGuard } from './guards/google-auth/google-auth.guard';
+import { AppleSignInDto } from './dto/AppleSignIn.dto';
+import { isAppRedirect } from './app-redirect';
 import { EmailThrottle, LoginThrottle, RefreshThrottle, SignupThrottle, TokenThrottle } from '../common/throttle';
 @Controller('auth-v2')
 export class PassportAuthController {
@@ -107,9 +109,25 @@ export class PassportAuthController {
       expires: new Date(Date.now() + 1000 * 60 * 15)
     });
     
+    const tokens = `accessToken=${response.accessToken}&refreshToken=${response.refreshToken}&userId=${req.user.id}`;
+    const appRedirect = req.query?.state;
+    if (isAppRedirect(appRedirect)) {
+      return res.redirect(`${appRedirect}${appRedirect.includes('?') ? '&' : '?'}${tokens}`);
+    }
+
     const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
-    res.redirect(
-    `${frontendUrl}/auth-redirect?accessToken=${response.accessToken}&refreshToken=${response.refreshToken}&userId=${req.user.id}`
-  );
+    res.redirect(`${frontendUrl}/auth-redirect?${tokens}`);
+  }
+
+  @Public()
+  @LoginThrottle()
+  @HttpCode(HttpStatus.OK)
+  @Post('apple')
+  async appleSignIn(@Body() body: AppleSignInDto) {
+    const { accessToken, refreshToken, userId, username } = await this.authService.signInWithApple(
+      body.identityToken,
+      body.givenName,
+    );
+    return { userId, username, accessToken, refreshToken };
   }
 }

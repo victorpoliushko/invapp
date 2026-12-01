@@ -1,12 +1,19 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { lockVault } from "@invapp/shared";
 import { onSignedOut, publicPost, secureFetch, session } from "../lib/api";
+import { API_BASE_URL } from "../lib/config";
 
 type AuthContextType = {
   ready: boolean;
   userId: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (input: { username: string; email: string; password: string }) => Promise<void>;
+  // Both resolve without signing in when the user cancels.
+  loginWithGoogle: () => Promise<void>;
+  loginWithApple: () => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -61,6 +68,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signIn],
   );
 
+  const loginWithGoogle = useCallback(async () => {
+    // The API runs the Google OAuth flow and redirects back to this URL with the tokens.
+    const redirect = Linking.createURL("auth-redirect");
+    const result = await WebBrowser.openAuthSessionAsync(
+      `${API_BASE_URL}/auth-v2/google/login?redirect=${encodeURIComponent(redirect)}`,
+      redirect,
+    );
+    if (result.type !== "success") return;
+    const params = Linking.parse(result.url).queryParams ?? {};
+    const { userId: id, accessToken, refreshToken } = params;
+    if (typeof id !== "string" || typeof accessToken !== "string" || typeof refreshToken !== "string") {
+      throw new Error("Couldn't sign in with Google. Please try again.");
+    }
+    await session.save(id, accessToken, refreshToken);
+    setUserId(id);
+  }, []);
+
+  const loginWithApple = useCallback(async () => {
+    let credential: AppleAuthentication.AppleAuthenticationCredential;
+    try {
+      credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === "ERR_REQUEST_CANCELED") return;
+      throw new Error("Couldn't sign in with Apple. Please try again.");
+    }
+    if (!credential.identityToken) throw new Error("Couldn't sign in with Apple. Please try again.");
+    const res = await publicPost("/auth-v2/apple", {
+      identityToken: credential.identityToken,
+      givenName: credential.fullName?.givenName ?? undefined,
+    });
+    await signIn(res, "Couldn't sign in with Apple. Please try again.");
+  }, [signIn]);
+
   const logout = useCallback(async () => {
     try {
       await secureFetch("/auth-v2/logout", { method: "POST", skipDecrypt: true });
@@ -72,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserId(null);
   }, []);
 
-  return <AuthContext.Provider value={{ ready, userId, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ready, userId, login, register, loginWithGoogle, loginWithApple, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

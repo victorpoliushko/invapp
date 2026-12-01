@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text } from "react-native";
 import { router } from "expo-router";
 import { Button, Card, ErrorText, Field, Screen, TextLink, Title } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { SocialSignIn } from "../components/SocialSignIn";
 import { WEB_URL } from "../lib/config";
 import { colors, font } from "../theme";
 
@@ -43,6 +44,7 @@ export default function RegisterScreen() {
         {mismatch ? <ErrorText>Passwords don't match.</ErrorText> : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
         <Button title="Create account" onPress={submit} loading={loading} disabled={!canSubmit} />
+        <SocialSignIn />
         <Text style={styles.legal}>
           By creating an account, you agree to the{" "}
           <Text style={styles.legalLink} onPress={() => Linking.openURL(`${WEB_URL}/terms`)}>Terms of Use</Text> and{" "}

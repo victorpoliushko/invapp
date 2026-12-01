@@ -331,7 +331,11 @@ describe('PortfoliosService', () => {
 
       const result = await service.getByUserId('u1');
 
-      expect(prisma.portfolio.findMany).toHaveBeenCalledWith({ where: { userId: 'u1' }, include: FULL_INCLUDE });
+      expect(prisma.portfolio.findMany).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+        include: FULL_INCLUDE,
+        orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+      });
       expect(result).toHaveLength(2);
     });
 

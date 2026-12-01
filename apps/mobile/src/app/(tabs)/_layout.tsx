@@ -1,29 +1,28 @@
-import { ColorValue } from "react-native";
-import { Tabs } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { NativeTabs } from "expo-router/native-tabs";
 import { colors } from "../../theme";
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
-  };
-
+// System tab bar (UITabBar on iOS, Material bottom navigation on Android).
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.subtle, borderTopColor: colors.border },
-        sceneStyle: { backgroundColor: colors.screen },
-      }}
+    <NativeTabs
+      tintColor={colors.primary}
+      iconColor={{ default: colors.textSecondary, selected: colors.primary }}
+      backgroundColor={colors.subtle}
+      labelStyle={{ default: { color: colors.textSecondary }, selected: { color: colors.primary } }}
+      indicatorColor={colors.elevated}
     >
-      <Tabs.Screen name="index" options={{ title: "Main", tabBarIcon: icon("home-outline") }} />
-      <Tabs.Screen name="portfolios" options={{ title: "Portfolios", tabBarIcon: icon("briefcase-outline") }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings-outline") }} />
-    </Tabs>
+      <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: colors.screen }}>
+        <NativeTabs.Trigger.Label>Main</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="portfolios" contentStyle={{ backgroundColor: colors.screen }}>
+        <NativeTabs.Trigger.Label>Portfolios</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings" contentStyle={{ backgroundColor: colors.screen }}>
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

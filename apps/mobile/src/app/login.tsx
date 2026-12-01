@@ -2,6 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Button, Card, ErrorText, Field, Screen, TextLink, Title } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { SocialSignIn } from "../components/SocialSignIn";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -30,6 +31,7 @@ export default function LoginScreen() {
         {error ? <ErrorText>{error}</ErrorText> : null}
         <Button title="Log in" onPress={submit} loading={loading} disabled={!email || !password} />
         <TextLink title="Forgot password?" onPress={() => router.push("/forgot-password")} />
+        <SocialSignIn />
       </Card>
       <TextLink title="Don't have an account? Create one" onPress={() => router.push("/register")} />
     </Screen>

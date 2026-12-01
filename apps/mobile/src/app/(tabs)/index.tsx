@@ -7,6 +7,8 @@ import { useAccount } from "../../context/AccountContext";
 import { usePortfolios } from "../../hooks/usePortfolios";
 import { Projection } from "../../components/main/Projection";
 import { TimeToCash } from "../../components/main/TimeToCash";
+import { MarketData } from "../../components/main/MarketData";
+import { MarketNews } from "../../components/main/MarketNews";
 import { colors, font, radius, space, weight } from "../../theme";
 
 const ASSET_CLASSES: { key: keyof NetWorthByType; label: string; color: string }[] = [
@@ -37,6 +39,7 @@ export default function MainScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
@@ -64,6 +67,8 @@ export default function MainScreen() {
         </Card>
         {portfolios ? <Projection portfolios={portfolios} /> : null}
         {portfolios ? <TimeToCash portfolios={portfolios} /> : null}
+        <MarketData />
+        <MarketNews />
       </ScrollView>
     </SafeAreaView>
   );

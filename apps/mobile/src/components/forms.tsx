@@ -15,6 +15,7 @@ import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/d
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Button, ErrorText, Field, Label } from "./ui";
 import { fromDay, shortDate, toDay } from "../lib/format";
+import { haptics } from "../lib/haptics";
 import { colors, font, radius, space, weight } from "../theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -97,7 +98,10 @@ export function OptionPicker<T extends string>({
           return (
             <Pressable
               key={o.value}
-              onPress={() => onChange(o.value)}
+              onPress={() => {
+              if (!on) haptics.select();
+              onChange(o.value);
+            }}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               style={[styles.option, on && styles.optionOn]}
@@ -194,8 +198,10 @@ export function useSubmit(onDone: () => void, failure = "Couldn't save. Please t
     setError(null);
     try {
       await action();
+      haptics.success();
       onDone();
     } catch (err) {
+      haptics.error();
       const message = err instanceof Error && err.message && !err.message.includes(" failed") ? err.message : failure;
       setError(message);
       setSubmitting(false);
@@ -206,6 +212,7 @@ export function useSubmit(onDone: () => void, failure = "Couldn't save. Please t
 
 export function confirm(title: string, message: string, action: string, destructive = true): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
+  if (destructive) haptics.warning();
   return new Promise((resolve) =>
     Alert.alert(title, message, [
       { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
@@ -216,7 +223,10 @@ export function confirm(title: string, message: string, action: string, destruct
 
 export function showError(message: string) {
   if (Platform.OS === "web") globalThis.alert?.(message);
-  else Alert.alert("Something went wrong", message);
+  else {
+    haptics.error();
+    Alert.alert("Something went wrong", message);
+  }
 }
 
 export function Chips<T extends string>({
@@ -235,7 +245,10 @@ export function Chips<T extends string>({
         return (
           <Pressable
             key={o.value}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!on) haptics.select();
+              onChange(o.value);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={[styles.chip, on && styles.chipOn]}
@@ -264,7 +277,10 @@ export function Segmented<T extends string>({
         return (
           <Pressable
             key={o.value}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!on) haptics.select();
+              onChange(o.value);
+            }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             style={[styles.segment, on && styles.segmentOn]}

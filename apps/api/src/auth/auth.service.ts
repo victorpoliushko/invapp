@@ -13,6 +13,7 @@ import { CurrentUser } from './types/current-user';
 import { CreateUserDto } from 'src/users/dto/CreateUser.dto';
 import { createHash, randomBytes } from 'crypto';
 import { MailService } from '../mail/mail.service';
+import { verifyAppleIdentityToken } from './apple-identity';
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -197,5 +198,36 @@ export class AuthService {
       return user;
     }
     return await this.userService.create(googleUser, true);
+  }
+
+  // Sign in with Apple: the identity token proves the email, so an existing
+  // account with that email is signed in, otherwise a verified one is created.
+  async signInWithApple(identityToken: string, givenName?: string): Promise<AuthResult> {
+    const { email } = await verifyAppleIdentityToken(identityToken);
+    let user: { id: string; username: string; emailVerifiedAt?: Date | null } = await this.userService.getUserByEmail(email);
+    if (user) {
+      if (!user.emailVerifiedAt) await this.userService.markEmailVerified(user.id);
+    } else {
+      user = await this.userService.create(
+        {
+          username: await this.availableUsername(givenName?.trim() || email.split('@')[0]),
+          email,
+          password: randomBytes(32).toString('base64url'),
+          role: Role.USER,
+        },
+        true,
+      );
+    }
+    return this.signIn({ userId: user.id, username: user.username });
+  }
+
+  private async availableUsername(base: string): Promise<string> {
+    const name = base.replace(/[^\p{L}\p{N}._-]/gu, '').slice(0, 24) || 'user';
+    if (!(await this.userService.getUserByName(name))) return name;
+    for (let i = 0; i < 5; i++) {
+      const candidate = `${name}${randomBytes(2).toString('hex')}`;
+      if (!(await this.userService.getUserByName(candidate))) return candidate;
+    }
+    return `${name}${randomBytes(6).toString('hex')}`;
   }
 }
